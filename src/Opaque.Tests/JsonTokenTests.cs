@@ -1,48 +1,55 @@
-﻿namespace Opaque.Tests;
+﻿using System.Text.Json.Serialization;
+using TUnit.Assertions.Enums;
+
+namespace Opaque.Tests;
+
+internal sealed record FooBar(string Foo);
+
+[JsonSerializable(typeof(FooBar))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(string[]))]
+internal sealed partial class TestJsonContext : JsonSerializerContext;
 
 public class JsonTokenTests
 {
     private static ReadOnlySpan<byte> Key => "TESTINGKEY123456TESTINGKEY123456"u8;
 
-    private record FooBar(string Foo);
-
-    [Fact]
-    public void EncodeAndDecode_SimpleObject_Succeeds()
+    [Test]
+    public async Task EncodeAndDecode_SimpleObject_Succeeds()
     {
         Span<byte> buffer = stackalloc byte[128];
         var value = new FooBar(Foo: "Bar");
 
-        int bytesWritten = JsonTokenEncoder.Encode(Key, value, buffer);
-        bool success = JsonTokenEncoder.TryDecode(Key, buffer.Slice(0, bytesWritten), out FooBar? decodedValue);
+        int bytesWritten = JsonTokenEncoder.Encode(Key, value, TestJsonContext.Default.FooBar, buffer);
+        bool success = JsonTokenEncoder.TryDecode(Key, buffer.Slice(0, bytesWritten), TestJsonContext.Default.FooBar, out FooBar? decodedValue);
 
-        Assert.True(success);
-        Assert.Equivalent(value, decodedValue);
+        await Assert.That(success).IsTrue();
+        await Assert.That(decodedValue).IsEqualTo(value);
     }
 
-    [Fact]
-    public void EncodeAndDecode_Integer_Succeeds()
+    [Test]
+    public async Task EncodeAndDecode_Integer_Succeeds()
     {
         Span<byte> buffer = stackalloc byte[128];
         int value = 1033;
 
-        int bytesWritten = JsonTokenEncoder.Encode(Key, value, buffer);
-        bool success = JsonTokenEncoder.TryDecode(Key, buffer.Slice(0, bytesWritten), out int? decodedValue);
+        int bytesWritten = JsonTokenEncoder.Encode(Key, value, TestJsonContext.Default.Int32, buffer);
+        bool success = JsonTokenEncoder.TryDecode(Key, buffer.Slice(0, bytesWritten), TestJsonContext.Default.Int32, out int decodedValue);
 
-        Assert.True(success);
-        Assert.Equivalent(value, decodedValue);
+        await Assert.That(success).IsTrue();
+        await Assert.That(decodedValue).IsEqualTo(value);
     }
 
-
-    [Fact]
-    public void EncodeAndDecode_Array_Succeeds()
+    [Test]
+    public async Task EncodeAndDecode_Array_Succeeds()
     {
         Span<byte> buffer = stackalloc byte[128];
         string[] value = ["foo", "bar"];
 
-        int bytesWritten = JsonTokenEncoder.Encode(Key, value, buffer);
-        bool success = JsonTokenEncoder.TryDecode(Key, buffer.Slice(0, bytesWritten), out string[]? decodedValue);
+        int bytesWritten = JsonTokenEncoder.Encode(Key, value, TestJsonContext.Default.StringArray, buffer);
+        bool success = JsonTokenEncoder.TryDecode(Key, buffer.Slice(0, bytesWritten), TestJsonContext.Default.StringArray, out string[]? decodedValue);
 
-        Assert.True(success);
-        Assert.Equivalent(value, decodedValue);
+        await Assert.That(success).IsTrue();
+        await Assert.That(decodedValue).IsEquivalentTo(value, StringComparer.Ordinal, CollectionOrdering.Matching);
     }
 }

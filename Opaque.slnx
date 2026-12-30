@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Opaque.Tests/Opaque.Tests.csproj" />
+  <Project Path="src/Opaque/Opaque.csproj" />
+</Solution>
