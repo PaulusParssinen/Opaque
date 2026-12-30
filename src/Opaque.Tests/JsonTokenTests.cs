@@ -7,6 +7,7 @@ internal sealed record FooBar(string Foo);
 
 [JsonSerializable(typeof(FooBar))]
 [JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(long))]
 [JsonSerializable(typeof(string[]))]
 internal sealed partial class TestJsonContext : JsonSerializerContext;
 
@@ -51,5 +52,16 @@ public class JsonTokenTests
 
         await Assert.That(success).IsTrue();
         await Assert.That(decodedValue).IsEquivalentTo(value, StringComparer.Ordinal, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task TryDecode_AuthenticatedNonJsonPayload_ReturnsFalse()
+    {
+        Span<byte> buffer = stackalloc byte[128];
+
+        int bytesWritten = SecretBox.Seal(Key, "not json"u8, buffer, TokenFormat.Json);
+        bool success = JsonTokenEncoder.TryDecode(Key, buffer.Slice(0, bytesWritten), TestJsonContext.Default.FooBar, out FooBar? _);
+
+        await Assert.That(success).IsFalse();
     }
 }

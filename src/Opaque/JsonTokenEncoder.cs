@@ -31,14 +31,14 @@ public static class JsonTokenEncoder
     public static int Encode<T>(ReadOnlySpan<byte> key, T value, Span<byte> output)
     {
         byte[] plaintext = JsonSerializer.SerializeToUtf8Bytes(value);
-        return SecretBox.Seal(key, plaintext, output);
+        return SecretBox.Seal(key, plaintext, output, TokenFormat.Json);
     }
 
     /// <inheritdoc cref="Encode{T}(ReadOnlySpan{byte}, T, Span{byte})"/>
     public static int Encode<T>(ReadOnlySpan<byte> key, T value, JsonTypeInfo<T> typeInfo, Span<byte> output)
     {
         byte[] plaintext = JsonSerializer.SerializeToUtf8Bytes(value, typeInfo);
-        return SecretBox.Seal(key, plaintext, output);
+        return SecretBox.Seal(key, plaintext, output, TokenFormat.Json);
     }
 
     /// <summary>
@@ -54,15 +54,22 @@ public static class JsonTokenEncoder
     {
         value = default;
 
-        if (input.Length < SecretBox.OverheadInBytes) return false; // Input too short.
+        if (!SecretBox.IsPlausibleToken(input, TokenFormat.Json)) return false;
 
         int plaintextLength = input.Length - SecretBox.OverheadInBytes;
         byte[] plaintext = new byte[plaintextLength]; // TODO: stackalloc/pooling and check if the crypto API contract allows in-place.
 
-        if (!SecretBox.TryUnseal(key, input, plaintext)) return false;
+        if (!SecretBox.TryUnseal(key, input, plaintext, TokenFormat.Json)) return false;
 
-        value = JsonSerializer.Deserialize<T>(plaintext);
-        return true;
+        try
+        {
+            value = JsonSerializer.Deserialize<T>(plaintext);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     /// <inheritdoc cref="TryDecode{T}(ReadOnlySpan{byte}, ReadOnlySpan{byte}, out T)"/>
@@ -70,14 +77,21 @@ public static class JsonTokenEncoder
     {
         value = default;
 
-        if (input.Length < SecretBox.OverheadInBytes) return false; // Input too short.
+        if (!SecretBox.IsPlausibleToken(input, TokenFormat.Json)) return false;
 
         int plaintextLength = input.Length - SecretBox.OverheadInBytes;
         byte[] plaintext = new byte[plaintextLength]; // TODO: stackalloc/pooling and check if the crypto API contract allows in-place.
 
-        if (!SecretBox.TryUnseal(key, input, plaintext)) return false;
+        if (!SecretBox.TryUnseal(key, input, plaintext, TokenFormat.Json)) return false;
 
-        value = JsonSerializer.Deserialize(plaintext, typeInfo);
-        return true;
+        try
+        {
+            value = JsonSerializer.Deserialize(plaintext, typeInfo);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 }
