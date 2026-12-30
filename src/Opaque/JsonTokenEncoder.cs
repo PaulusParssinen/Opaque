@@ -5,8 +5,14 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Opaque;
 
+/// <summary>
+/// Encodes values as encrypted and authenticated opaque tokens using JSON serialization.
+/// </summary>
 public static class JsonTokenEncoder
 {
+    /// <summary>
+    /// Gets a value indicating whether the underlying ChaCha20-Poly1305 algorithm is supported on the current platform.
+    /// </summary>
     public static bool IsSupported => ChaCha20Poly1305.IsSupported;
 
     internal const string SerializationUnreferencedCodeMessage = "JSON serialization and deserialization might require types that cannot be statically analyzed. Use the overload that takes a JsonTypeInfo or JsonSerializerContext, or make sure all of the required types are preserved.";
@@ -59,7 +65,7 @@ public static class JsonTokenEncoder
         return true;
     }
 
-    /// <inheritdoc cref="TryDecode{T}(ReadOnlySpan{byte}, ReadOnlySpan{byte}, out T?)"/>
+    /// <inheritdoc cref="TryDecode{T}(ReadOnlySpan{byte}, ReadOnlySpan{byte}, out T)"/>
     public static bool TryDecode<T>(ReadOnlySpan<byte> key, ReadOnlySpan<byte> input, JsonTypeInfo<T> typeInfo, out T? value)
     {
         value = default;

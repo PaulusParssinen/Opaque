@@ -2,6 +2,9 @@
 
 namespace Opaque;
 
+/// <summary>
+/// Provides authenticated encryption of arbitrary data using ChaCha20-Poly1305.
+/// </summary>
 public static class SecretBox
 {
     private const int NonceSizeInBytes = 12;
