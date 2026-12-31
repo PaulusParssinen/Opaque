@@ -1,4 +1,4 @@
-# Opaque
+# Opaque [![NuGet](https://img.shields.io/nuget/v/Opaque.svg)](https://www.nuget.org/packages/Opaque/)
 
 A .NET library to encode opaque tokens. Inspired by https://github.com/ssoready/hyrumtoken
 
